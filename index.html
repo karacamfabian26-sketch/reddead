@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Секретный дроп: RDR 2 & Detroit</title>
   <style>
+    :root {
+      --bg-dark: #090a0e;
+      --card-bg: rgba(20, 22, 29, 0.9);
+      --border: rgba(255, 255, 255, 0.12);
+      --text-main: #ffffff;
+      --text-muted: #b3b9c7;
+      --accent-red: #ff3b2f;
+      --accent-gold: #ffc857;
+      --accent-cyan: #4cc9f0;
+      --accent-green: #38d996;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -14,8 +26,12 @@
 
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top, #2a1919 0%, #111216 55%, #090a0d 100%);
-      color: #ffffff;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 59, 47, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(76, 201, 240, 0.18), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(255, 200, 87, 0.12), transparent 50%),
+        var(--bg-dark);
+      color: var(--text-main);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -23,283 +39,587 @@
       overflow-x: hidden;
     }
 
-    canvas#confetti {
+    canvas#fxCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 10;
+      z-index: 20;
     }
 
     .card {
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: 480px;
-      background: rgba(24, 25, 31, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 24px;
+      max-width: 540px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 26px;
       padding: 28px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-      text-align: center;
-      backdrop-filter: blur(12px);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(14px);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
     }
 
     .badge {
-      display: inline-block;
-      padding: 6px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
       border-radius: 999px;
-      background: rgba(235, 59, 59, 0.16);
-      border: 1px solid rgba(235, 59, 59, 0.45);
-      color: #ff8c7a;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1px;
+      background: rgba(255, 59, 47, 0.15);
+      border: 1px solid rgba(255, 59, 47, 0.4);
+      color: #ff8e85;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
       text-transform: uppercase;
-      margin-bottom: 16px;
+    }
+
+    .status-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--accent-gold);
+      font-size: 11px;
+      font-weight: 700;
     }
 
     h1 {
-      font-size: 26px;
-      font-weight: 800;
-      line-height: 1.25;
+      font-size: 28px;
+      font-weight: 850;
+      line-height: 1.2;
+      text-align: center;
       margin-bottom: 10px;
+      letter-spacing: -0.3px;
     }
 
     .subtitle {
       font-size: 14px;
-      color: #b7bcc8;
-      line-height: 1.5;
+      color: var(--text-muted);
+      line-height: 1.55;
+      text-align: center;
       margin-bottom: 22px;
     }
 
     .games-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
-    .game-item {
+    .game-card {
+      position: relative;
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
       overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
       text-align: left;
     }
 
-    .game-item img {
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .game-card.active-rdr {
+      border-color: rgba(255, 200, 87, 0.7);
+      box-shadow: 0 0 0 1px rgba(255, 200, 87, 0.35), 0 14px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-card.active-detroit {
+      border-color: rgba(76, 201, 240, 0.7);
+      box-shadow: 0 0 0 1px rgba(76, 201, 240, 0.35), 0 14px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .cover-wrap {
+      position: relative;
+      height: 145px;
+      overflow: hidden;
+      background: #181a22;
+    }
+
+    .cover-wrap img {
       width: 100%;
-      height: 125px;
+      height: 100%;
       object-fit: cover;
       display: block;
-      background: #1f222b;
+      transition: transform 0.35s ease;
     }
 
-    .game-info {
-      padding: 10px 12px;
+    .game-card:hover .cover-wrap img {
+      transform: scale(1.05);
     }
 
-    .platform {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.7px;
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(20, 22, 29, 0.92), transparent 55%);
+    }
+
+    .tag-chip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
       text-transform: uppercase;
-      margin-bottom: 4px;
+      backdrop-filter: blur(6px);
     }
 
-    .platform.steam {
-      color: #f5b942;
+    .tag-rdr {
+      background: rgba(255, 200, 87, 0.22);
+      border: 1px solid rgba(255, 200, 87, 0.55);
+      color: var(--accent-gold);
     }
 
-    .platform.epic {
-      color: #5cc8ff;
+    .tag-detroit {
+      background: rgba(76, 201, 240, 0.2);
+      border: 1px solid rgba(76, 201, 240, 0.5);
+      color: var(--accent-cyan);
+    }
+
+    .game-body {
+      padding: 12px 13px 14px;
     }
 
     .game-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.3;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 5px;
     }
 
-    .btn-open {
+    .game-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .intel-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #dce1ec;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .intel-icon {
+      font-size: 16px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
       width: 100%;
-      padding: 16px;
+      padding: 16px 18px;
       border: none;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #e52d27 0%, #ff4b2b 100%);
+      border-radius: 15px;
+      background: linear-gradient(135deg, #ff3b2f 0%, #ff7b00 100%);
       color: #ffffff;
       font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
+      font-weight: 850;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 10px 25px rgba(229, 45, 39, 0.4);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 12px 28px rgba(255, 59, 47, 0.38);
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
 
-    .btn-open:active {
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active:not(:disabled) {
       transform: scale(0.98);
     }
 
-    .reveal-box {
+    .btn-primary:disabled {
+      opacity: 0.85;
+      cursor: default;
+    }
+
+    .progress-wrap {
       display: none;
-      animation: fadeUp 0.45s ease forwards;
+      margin-top: 14px;
     }
 
-    .gift-banner {
-      background: linear-gradient(135deg, rgba(255, 193, 7, 0.14), rgba(229, 45, 39, 0.16));
-      border: 1px solid rgba(255, 213, 79, 0.35);
-      border-radius: 16px;
-      padding: 18px 16px;
-      margin-bottom: 18px;
+    .progress-label {
+      font-size: 12px;
+      color: var(--accent-gold);
+      text-align: center;
+      margin-bottom: 7px;
+      font-weight: 600;
     }
 
-    .gift-banner h2 {
-      font-size: 20px;
-      margin-bottom: 8px;
-      color: #ffd54f;
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
     }
 
-    .gift-banner p {
-      font-size: 14px;
-      color: #e4e7ef;
-      line-height: 1.5;
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent-red), var(--accent-cyan));
+      transition: width 0.25s ease;
     }
 
-    .dm-note {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px dashed rgba(255, 255, 255, 0.22);
+    .reveal-section {
+      display: none;
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .perks-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .perk-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 14px;
-      padding: 14px;
-      font-size: 14px;
-      color: #cfd5e2;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e6ebf5;
+    }
+
+    .perk-item strong {
+      color: var(--accent-gold);
+    }
+
+    .dm-box {
+      background: linear-gradient(135deg, rgba(56, 217, 150, 0.14), rgba(76, 201, 240, 0.12));
+      border: 1px solid rgba(56, 217, 150, 0.38);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .dm-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent-green);
+      margin-bottom: 6px;
+    }
+
+    .dm-text {
+      font-size: 13.5px;
+      color: #eef3fc;
       line-height: 1.5;
     }
 
-    .dm-note strong {
+    .btn-secondary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.07);
       color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.15s ease;
     }
 
-    @keyframes fadeUp {
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .copy-feedback {
+      min-height: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--accent-green);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    @keyframes popIn {
       from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(14px) scale(0.98);
       }
       to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 22px 16px;
+        border-radius: 22px;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+
+      .games-grid {
+        gap: 10px;
+      }
+
+      .cover-wrap {
+        height: 122px;
       }
     }
   </style>
 </head>
 <body>
-  <canvas id="confetti"></canvas>
+  <canvas id="fxCanvas"></canvas>
 
-  <div class="card">
-    <div class="badge">RDR 2 • DETROIT DROP</div>
+  <main class="card">
+    <div class="top-bar">
+      <div class="badge">⚡ SECRET GAME DROP</div>
+      <div class="status-pill" id="dropStatus">СТАТУС: ОЖИДАЕТ ОТКРЫТИЯ</div>
+    </div>
 
-    <!-- Стартовый экран -->
-    <div id="introScreen">
+    <!-- Экран до открытия -->
+    <section id="introView">
       <h1>Два мира — один подгон</h1>
       <p class="subtitle">
-        Тебя ждёт игровой подарок с двумя легендарными историями. Нажми ниже, чтобы открыть!
+        Нажми на обложку, чтобы глянуть вайб каждой игры, а затем жми кнопку распаковки.
       </p>
 
       <div class="games-grid">
-        <div class="game-item">
-          <img src="rdr2.jpg" alt="Red Dead Redemption 2" />
-          <div class="game-info">
-            <div class="platform steam">STEAM</div>
+        <div class="game-card" id="cardRdr" onclick="selectGame('rdr')">
+          <div class="cover-wrap">
+            <img src="rdr2.jpg" alt="Red Dead Redemption 2" />
+            <div class="cover-overlay"></div>
+            <span class="tag-chip tag-rdr">ДИКИЙ ЗАПАД</span>
+          </div>
+          <div class="game-body">
             <div class="game-title">Red Dead Redemption 2</div>
+            <div class="game-sub">Большой открытый мир, сюжет и свобода</div>
           </div>
         </div>
 
-        <div class="game-item">
-          <img src="detroit.jpg" alt="Detroit: Become Human" />
-          <div class="game-info">
-            <div class="platform epic">EPIC GAMES</div>
+        <div class="game-card" id="cardDetroit" onclick="selectGame('detroit')">
+          <div class="cover-wrap">
+            <img src="detroit.jpg" alt="Detroit: Become Human" />
+            <div class="cover-overlay"></div>
+            <span class="tag-chip tag-detroit">КИБЕРДРАМА</span>
+          </div>
+          <div class="game-body">
             <div class="game-title">Detroit: Become Human</div>
+            <div class="game-sub">Выборы, последствия и десятки концовок</div>
           </div>
         </div>
       </div>
 
-      <button class="btn-open" onclick="openGift()">ОТКРЫТЬ ПОДАРОК</button>
-    </div>
+      <div class="intel-box" id="intelBox">
+        <span class="intel-icon">🎯</span>
+        <span id="intelText">
+          Подсказка: нажми на любую игру выше — покажу короткий настрой перед прохождением.
+        </span>
+      </div>
 
-    <!-- Экран после нажатия (без паролей в коде) -->
-    <div id="revealScreen" class="reveal-box">
-      <h1>Подарок твой, бро! 🔥</h1>
+      <button class="btn-primary" id="openBtn" onclick="startUnbox()">
+        РАСПАКОВАТЬ ПОДАРОК
+      </button>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label" id="progressLabel">Подключаем дроп...</div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Экран после открытия -->
+    <section id="revealView" class="reveal-section">
+      <h1>Подарок активирован, бро! 🔥</h1>
       <p class="subtitle">
-        Обе игры уже ждут тебя — готовь место на диске.
+        Обе игры закреплены за этим дропом — самое время забирать доступы и начинать.
       </p>
 
       <div class="games-grid">
-        <div class="game-item">
-          <img src="rdr2.jpg" alt="Red Dead Redemption 2" />
-          <div class="game-info">
-            <div class="platform steam">STEAM</div>
+        <div class="game-card active-rdr">
+          <div class="cover-wrap">
+            <img src="rdr2.jpg" alt="Red Dead Redemption 2" />
+            <div class="cover-overlay"></div>
+            <span class="tag-chip tag-rdr">ГОТОВО</span>
+          </div>
+          <div class="game-body">
             <div class="game-title">Red Dead Redemption 2</div>
+            <div class="game-sub">Можно седлать коня и уходить в закат</div>
           </div>
         </div>
 
-        <div class="game-item">
-          <img src="detroit.jpg" alt="Detroit: Become Human" />
-          <div class="game-info">
-            <div class="platform epic">EPIC GAMES</div>
+        <div class="game-card active-detroit">
+          <div class="cover-wrap">
+            <img src="detroit.jpg" alt="Detroit: Become Human" />
+            <div class="cover-overlay"></div>
+            <span class="tag-chip tag-detroit">ГОТОВО</span>
+          </div>
+          <div class="game-body">
             <div class="game-title">Detroit: Become Human</div>
+            <div class="game-sub">Каждый выбор меняет историю</div>
           </div>
         </div>
       </div>
 
-      <div class="gift-banner">
-        <h2>🎁 Поздравляю с подгоном!</h2>
-        <p>
-          Ты получаешь доступ к <strong>Red Dead Redemption 2</strong> и <strong>Detroit: Become Human</strong>.
-        </p>
+      <div class="perks-list">
+        <div class="perk-item">
+          <strong>1. Что внутри дропа:</strong> доступ к <b>Red Dead Redemption 2</b> и <b>Detroit: Become Human</b>.
+        </div>
+        <div class="perk-item">
+          <strong>2. Безопасность:</strong> данные от аккаунтов хранятся отдельно — напиши мне в личку, и я скину их напрямую.
+        </div>
+        <div class="perk-item">
+          <strong>3. После входа:</strong> сразу смени пароли на свои, чтобы аккаунты оставались только у тебя.
+        </div>
       </div>
 
-      <div class="dm-note">
-        Напиши мне в личку прямо сейчас — скину тебе логины и пароли от аккаунтов 🔒
+      <div class="dm-box">
+        <div class="dm-title">🔒 Логины и пароли — в личке</div>
+        <div class="dm-text">
+          Открой переписку со мной и напиши, что открыл подарок — я сразу отправлю тебе данные для входа.
+        </div>
       </div>
-    </div>
-  </div>
+
+      <button class="btn-secondary" onclick="copyDmMessage()">
+        Скопировать сообщение для отправки мне
+      </button>
+      <div class="copy-feedback" id="copyFeedback"></div>
+    </section>
+  </main>
 
   <script>
-    function openGift() {
-      document.getElementById("introScreen").style.display = "none";
-      document.getElementById("revealScreen").style.display = "block";
-      launchConfetti();
+    const gameNotes = {
+      rdr: "🤠 Red Dead Redemption 2: не спеши с сюжетом, заглядывай в побочные истории и проверь, сколько места свободно на диске.",
+      detroit: "🤖 Detroit: Become Human: здесь важно каждое решение — даже мелкий выбор в начале может выстрелить в финале."
+    };
+
+    function selectGame(gameKey) {
+      const cardRdr = document.getElementById("cardRdr");
+      const cardDetroit = document.getElementById("cardDetroit");
+      const intelText = document.getElementById("intelText");
+
+      cardRdr.classList.remove("active-rdr");
+      cardDetroit.classList.remove("active-detroit");
+
+      if (gameKey === "rdr") {
+        cardRdr.classList.add("active-rdr");
+      } else {
+        cardDetroit.classList.add("active-detroit");
+      }
+
+      intelText.textContent = gameNotes[gameKey];
     }
 
-    function launchConfetti() {
-      const canvas = document.getElementById("confetti");
+    function startUnbox() {
+      const btn = document.getElementById("openBtn");
+      const progressWrap = document.getElementById("progressWrap");
+      const progressBar = document.getElementById("progressBar");
+      const progressLabel = document.getElementById("progressLabel");
+      const statusPill = document.getElementById("dropStatus");
+
+      btn.disabled = true;
+      progressWrap.style.display = "block";
+      statusPill.textContent = "СТАТУС: РАСПАКОВКА...";
+
+      const steps = [
+        { pct: 32, text: "Сверяем координаты дропа..." },
+        { pct: 68, text: "Загружаем обложки RDR 2 и Detroit..." },
+        { pct: 100, text: "Готово! Открываем подарок..." }
+      ];
+
+      let i = 0;
+      const timer = setInterval(() => {
+        if (i < steps.length) {
+          progressBar.style.width = steps[i].pct + "%";
+          progressLabel.textContent = steps[i].text;
+          i++;
+        } else {
+          clearInterval(timer);
+          setTimeout(() => {
+            document.getElementById("introView").style.display = "none";
+            document.getElementById("revealView").style.display = "block";
+            statusPill.textContent = "СТАТУС: ОТКРЫТО ✓";
+            statusPill.style.color = "#38d996";
+            launchCelebration();
+          }, 260);
+        }
+      }, 340);
+    }
+
+    function copyDmMessage() {
+      const text = "Привет! Открыл дроп с RDR 2 и Detroit: Become Human, скинь логины и пароли в личку 🔥";
+      const feedback = document.getElementById("copyFeedback");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          feedback.textContent = "Текст скопирован — вставь его в чат со мной!";
+        }).catch(() => {
+          feedback.textContent = "Скопируй вручную: «" + text + "»";
+        });
+      } else {
+        feedback.textContent = "Скопируй вручную: «" + text + "»";
+      }
+    }
+
+    function launchCelebration() {
+      const canvas = document.getElementById("fxCanvas");
       const ctx = canvas.getContext("2d");
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      const colors = ["#ff4b2b", "#ffd54f", "#5cc8ff", "#ff8c7a", "#ffffff", "#4ade80"];
-      const pieces = Array.from({ length: 120 }, () => ({
+      const palette = ["#ff3b2f", "#ffc857", "#4cc9f0", "#38d996", "#ffffff", "#ff8e85"];
+      const particles = Array.from({ length: 150 }, () => ({
         x: Math.random() * canvas.width,
         y: Math.random() * -canvas.height,
-        w: Math.random() * 8 + 4,
-        h: Math.random() * 12 + 6,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        speedY: Math.random() * 3 + 2,
-        speedX: (Math.random() - 0.5) * 2,
+        w: Math.random() * 9 + 4,
+        h: Math.random() * 13 + 5,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        vy: Math.random() * 3.4 + 2,
+        vx: (Math.random() - 0.5) * 2.4,
         angle: Math.random() * 360,
-        spin: (Math.random() - 0.5) * 6
+        vAngle: (Math.random() - 0.5) * 8
       }));
 
-      let frames = 0;
-      function draw() {
+      let frame = 0;
+      function render() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pieces.forEach((p) => {
-          p.y += p.speedY;
-          p.x += p.speedX;
-          p.angle += p.spin;
+
+        for (const p of particles) {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.angle += p.vAngle;
 
           ctx.save();
           ctx.translate(p.x, p.y);
@@ -307,16 +627,16 @@
           ctx.fillStyle = p.color;
           ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
           ctx.restore();
-        });
+        }
 
-        frames++;
-        if (frames < 220) {
-          requestAnimationFrame(draw);
+        frame++;
+        if (frame < 240) {
+          requestAnimationFrame(render);
         } else {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
       }
-      draw();
+      render();
     }
   </script>
 </body>
